@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>Shawty Payout</title>
+<style>
+body{margin:0;font-family:Arial;background:#0b0f14;color:#fff;padding-bottom:80px}
+.top{padding:20px;background:linear-gradient(135deg,#00c853,#009688)}
+.balance{font-size:38px;font-weight:bold;margin:10px 0}
+.card{background:#151c24;margin:15px;padding:16px;border-radius:16px}
+button{background:#00c853;color:#fff;border:0;padding:12px 16px;border-radius:12px;font-weight:bold;width:100%;margin-top:10px}
+.task{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #26313d;padding:12px 0}
+.task button{width:auto;margin:0}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid #333;background:#0b0f14;color:#fff;box-sizing:border-box;margin-top:10px}
+.page{display:none}.page.active{display:block}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#111820;display:flex;justify-content:space-around;padding:12px 0}
+.nav div{text-align:center;font-size:12px;cursor:pointer}
+.wheel{width:220px;height:220px;border-radius:50%;margin:20px auto;background:conic-gradient(#00c853 0 60deg,#ff9800 60deg 120deg,#2196f3 120deg 180deg,#e91e63 180deg 240deg,#9c27b0 240deg 300deg,#ffc107 300deg 360deg);display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:bold;transition:transform 3s}
+</style>
+</head>
+<body>
+<div id="home" class="page active">
+<div class="top"><div>Shawty Payout</div><div>Total Balance</div><div class="balance">$<span id="bal">0.00</span></div><div>Minimum withdrawal: $10 USDT TRC20</div></div>
+<div class="card"><h3>Daily Check-in</h3><p>Claim $0.01 every day</p><button onclick="daily()">Claim $0.01</button></div>
+<div class="card"><h3>Invite Friends</h3><p>Earn $0.05 per friend</p><button onclick="showPage('friends')">Invite Now</button></div>
+</div>
+
+<div id="tasks" class="page">
+<div class="card"><h2>Tasks</h2><div id="taskList"></div></div>
+</div>
+
+<div id="spin" class="page">
+<div class="card" style="text-align:center"><h2>Lucky Spin</h2><div class="wheel" id="wheel">SPIN</div><p id="spinResult">Win $0.01 to $0.50</p><button onclick="spin()">Spin Now</button></div>
+</div>
+
+<div id="friends" class="page">
+<div class="card"><h2>Friends</h2><p>Invite friends and earn $0.05 each</p><input id="refLink" readonly value="https://t.me/shawty_payout_bot"><button onclick="copyRef()">Copy Invite Link</button></div>
+</div>
+
+<div id="wallet" class="page">
+<div class="card"><h2>Wallet</h2><p>Balance: $<span id="bal2">0.00</span></p><p>Minimum: $10</p><input id="amount" type="number" placeholder="Amount, example 10"><input id="address" placeholder="Your USDT TRC20 address"><button onclick="withdraw()">Request Withdrawal</button><p id="withdrawMsg"></p></div>
+</div>
+
+<div class="nav">
+<div onclick="showPage('home')">🏠<br>Home</div>
+<div onclick="showPage('tasks')">✅<br>Tasks</div>
+<div onclick="showPage('spin')">🎡<br>Spin</div>
+<div onclick="showPage('friends')">👥<br>Friends</div>
+<div onclick="showPage('wallet')">👛<br>Wallet</div>
+</div>
+
+<script>
+let tg=window.Telegram.WebApp;tg.expand();
+let balance=parseFloat(localStorage.getItem('balance')||0);
+let done=JSON.parse(localStorage.getItem('done')||'[]');
+let tasks=[
+['Join SataiMa Tech','https://t.me/sataimatech'],
+['Join Cashout With Satty','https://t.me/cashoutwithsatty'],
+['Join Giveaway With Satty','https://t.me/giveawaywithsatty'],
+['Join Lordsatty Domain','https://t.me/lordsattydomain'],
+['Join Prize Giveaway','https://t.me/prizegiveawaywithsatty']
+];
+function save(){localStorage.setItem('balance',balance);localStorage.setItem('done',JSON.stringify(done));document.getElementById('bal').innerText=balance.toFixed(2);document.getElementById('bal2').innerText=balance.toFixed(2)}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function renderTasks(){let html='';tasks.forEach((t,i)=>{html+=`<div class="task"><div>${t[0]}<br><small>+$0.02</small></div><button onclick="doTask(${i})">${done.includes(i)?'Done':'Join'}</button></div>`});document.getElementById('taskList').innerHTML=html}
+function doTask(i){if(done.includes(i))return alert('Already done');window.open(tasks[i][1],'_blank');setTimeout(()=>{done.push(i);balance+=0.02;save();renderTasks();alert('+$0.02 added')},3000)}
+function daily(){let today=new Date().toDateString();if(localStorage.getItem('daily')==today)return alert('Come back tomorrow');localStorage.setItem('daily',today);balance+=0.01;save();alert('+$0.01 added')}
+function spin(){let today=new Date().toDateString();if(localStorage.getItem('spin')==today)return alert('Come back tomorrow');localStorage.setItem('spin',today);let prizes=[0.01,0.01,0.02,0.02,0.05,0.50];let prize=prizes[Math.floor(Math.random()*prizes.length)];document.getElementById('wheel').style.transform='rotate('+(1440+Math.random()*360)+'deg)';setTimeout(()=>{balance+=prize;save();document.getElementById('spinResult').innerText='You won $'+prize.toFixed(2)},3100)}
+function copyRef(){navigator.clipboard.writeText(document.getElementById('refLink').value);alert('Link copied')}
+function withdraw(){let amt=parseFloat(document.getElementById('amount').value);let addr=document.getElementById('address').value;if(amt<10)return alert('Minimum is $10');if(amt>balance)return alert('Not enough balance');if(addr.length<20)return alert('Enter correct USDT TRC20 address');document.getElementById('withdrawMsg').innerText='Request saved. Admin will check it.'}
+save();renderTasks();
+</script>
+</body>
+</html>
